@@ -73,6 +73,14 @@ flowchart TD
 
 ---
 
+## New: `amp_in_a_box/` — compact MCU amp models fitted to NAM captures
+
+Header-only C++14 engine (biquads + asymmetric soft clippers, ADAA) plus a JAX fitter, with ten fitted presets
+(five Friedman Dirty Shirley modes, full and lite) at -12 to -18 dB held-out ESR. Contains fitted numbers only, no
+captures. See [`amp_in_a_box/README.md`](amp_in_a_box/README.md).
+
+---
+
 ## What This Repository Includes
 
 | Component | Location | Description |

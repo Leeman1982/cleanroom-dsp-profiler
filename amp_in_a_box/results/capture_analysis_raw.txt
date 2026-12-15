@@ -1,0 +1,85 @@
+
+== Mid Mode Clean-ish Les Paul
+  sweep  -60 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   13.9    6.7   -1.0   -2.4    2.0    9.5   15.8   16.5   14.9   11.5
+  sweep  -45 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    0.1    0.2   -1.0   -2.7    0.9    9.3   15.6   16.2   13.5    8.2
+  sweep  -30 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   -2.2    1.1    0.2   -1.9    1.2    9.4   15.1   14.6   10.5    2.7
+  sweep  -20 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   -0.4    1.6    0.5   -1.9    0.9    7.7    9.2    8.1    3.9   -5.5
+  sweep  -12 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   -0.3    1.4   -0.2   -3.0   -2.3    2.1    2.6    1.5   -3.6  -12.2
+  tone  110 Hz @ -50 dBFS: gain   -0.5 dB THD   0.2% even/odd   -2.0 dB dc +0.0001 rms 0.002  H2..H5: -59 -57 -67 -61
+  tone  110 Hz @ -35 dBFS: gain    0.7 dB THD   2.4% even/odd    2.9 dB dc -0.0001 rms 0.014  H2..H5: -35 -38 -44 -49
+  tone  110 Hz @ -25 dBFS: gain    1.6 dB THD   1.5% even/odd   -0.8 dB dc -0.0001 rms 0.048  H2..H5: -41 -40 -48 -50
+  tone  110 Hz @ -15 dBFS: gain    1.6 dB THD   1.8% even/odd   -4.0 dB dc -0.0011 rms 0.151  H2..H5: -41 -36 -51 -57
+  tone  110 Hz @  -8 dBFS: gain    0.4 dB THD   3.8% even/odd  -12.1 dB dc -0.0051 rms 0.296  H2..H5: -43 -29 -48 -61
+  tone  440 Hz @ -50 dBFS: gain   -2.9 dB THD   0.2% even/odd    1.8 dB dc +0.0001 rms 0.002  H2..H5: -59 -60 -61 -64
+  tone  440 Hz @ -35 dBFS: gain   -2.5 dB THD   1.2% even/odd   -1.6 dB dc +0.0002 rms 0.010  H2..H5: -44 -42 -48 -50
+  tone  440 Hz @ -25 dBFS: gain   -2.2 dB THD   1.1% even/odd   -7.5 dB dc +0.0003 rms 0.032  H2..H5: -58 -41 -48 -49
+  tone  440 Hz @ -15 dBFS: gain   -2.7 dB THD   6.4% even/odd   -7.6 dB dc +0.0001 rms 0.095  H2..H5: -33 -25 -40 -55
+  tone  440 Hz @  -8 dBFS: gain   -5.9 dB THD  21.7% even/odd  -12.5 dB dc -0.0022 rms 0.151  H2..H5: -33 -14 -28 -23
+
+== Up Mode Centaur Boost Rock Les Paul
+  sweep  -60 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   20.7   26.9   31.1   33.4   39.8   45.9   46.3   44.4   38.4   31.5
+  sweep  -45 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   21.0   27.6   30.1   30.1   30.8   33.3   33.0   32.2   25.3   20.4
+  sweep  -30 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   19.4   22.7   20.4   16.4   15.1   16.6   16.8   17.2   11.4    6.1
+  sweep  -20 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   11.9   12.9    9.8    7.0    4.7    7.6    7.5    7.4    1.7   -4.8
+  sweep  -12 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    3.6    4.5    1.8   -0.7   -3.1    0.1    0.0   -1.3   -6.1  -12.4
+  tone  110 Hz @ -50 dBFS: gain   28.0 dB THD   2.2% even/odd    2.2 dB dc +0.0004 rms 0.056  H2..H5: -40 -39 -37 -44
+  tone  110 Hz @ -35 dBFS: gain   25.8 dB THD   6.0% even/odd   -6.0 dB dc -0.0016 rms 0.246  H2..H5: -32 -25 -42 -42
+  tone  110 Hz @ -25 dBFS: gain   18.0 dB THD  16.3% even/odd   -6.5 dB dc -0.0008 rms 0.322  H2..H5: -23 -17 -37 -27
+  tone  110 Hz @ -15 dBFS: gain    8.0 dB THD  23.1% even/odd   -0.5 dB dc -0.0012 rms 0.325  H2..H5: -18 -16 -23 -24
+  tone  110 Hz @  -8 dBFS: gain    1.1 dB THD  23.8% even/odd   -1.8 dB dc -0.0027 rms 0.331  H2..H5: -18 -16 -24 -23
+  tone  440 Hz @ -50 dBFS: gain   32.4 dB THD   8.6% even/odd   -7.5 dB dc +0.0008 rms 0.096  H2..H5: -31 -22 -38 -39
+  tone  440 Hz @ -35 dBFS: gain   20.7 dB THD  48.7% even/odd  -12.2 dB dc -0.0001 rms 0.157  H2..H5: -22 -8 -22 -12
+  tone  440 Hz @ -25 dBFS: gain   10.3 dB THD  64.5% even/odd   -2.9 dB dc -0.0002 rms 0.164  H2..H5: -15 -8 -13 -11
+  tone  440 Hz @ -15 dBFS: gain    0.4 dB THD  64.6% even/odd   -4.8 dB dc +0.0002 rms 0.167  H2..H5: -16 -8 -14 -10
+  tone  440 Hz @  -8 dBFS: gain   -6.6 dB THD  64.2% even/odd   -6.8 dB dc +0.0016 rms 0.168  H2..H5: -17 -8 -16 -9
+
+== Up Mode More Gain Rock Les Paul
+  sweep  -60 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   22.9   27.1   30.3   31.2   34.8   41.9   45.1   42.8   38.2   28.9
+  sweep  -45 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   21.6   27.5   29.9   29.5   30.2   33.8   33.5   31.8   27.0   20.6
+  sweep  -30 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   20.0   22.9   20.6   16.6   15.5   17.8   17.7   17.5   12.2    5.2
+  sweep  -20 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =   11.9   13.2   10.0    7.1    5.0    8.4    7.8    8.2    3.0   -5.1
+  sweep  -12 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    3.4    4.9    1.9   -0.6   -2.6    0.7    0.1    1.0   -5.0  -12.3
+  tone  110 Hz @ -50 dBFS: gain   27.8 dB THD   0.8% even/odd    4.9 dB dc +0.0005 rms 0.055  H2..H5: -43 -55 -84 -50
+  tone  110 Hz @ -35 dBFS: gain   25.8 dB THD   5.9% even/odd   -5.0 dB dc -0.0005 rms 0.246  H2..H5: -31 -26 -54 -42
+  tone  110 Hz @ -25 dBFS: gain   18.1 dB THD  16.1% even/odd   -7.0 dB dc +0.0000 rms 0.325  H2..H5: -24 -17 -40 -27
+  tone  110 Hz @ -15 dBFS: gain    8.2 dB THD  22.6% even/odd   -2.0 dB dc +0.0005 rms 0.332  H2..H5: -19 -16 -25 -24
+  tone  110 Hz @  -8 dBFS: gain    1.3 dB THD  23.5% even/odd   -3.5 dB dc -0.0003 rms 0.340  H2..H5: -19 -15 -26 -22
+  tone  440 Hz @ -50 dBFS: gain   30.9 dB THD   5.2% even/odd   -5.0 dB dc -0.0002 rms 0.081  H2..H5: -35 -27 -36 -41
+  tone  440 Hz @ -35 dBFS: gain   20.9 dB THD  41.0% even/odd  -14.1 dB dc +0.0012 rms 0.157  H2..H5: -25 -9 -26 -14
+  tone  440 Hz @ -25 dBFS: gain   10.6 dB THD  61.7% even/odd   -4.5 dB dc +0.0011 rms 0.167  H2..H5: -16 -8 -14 -10
+  tone  440 Hz @ -15 dBFS: gain    0.6 dB THD  63.8% even/odd   -5.1 dB dc +0.0027 rms 0.170  H2..H5: -17 -8 -14 -10
+  tone  440 Hz @  -8 dBFS: gain   -6.4 dB THD  63.5% even/odd   -6.3 dB dc +0.0016 rms 0.171  H2..H5: -18 -8 -15 -9
+
+== Up Mode Rock Les Paul
+  sweep  -60 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    7.4   13.9   15.7   16.3   20.3   28.3   34.1   34.6   31.9   26.0
+  sweep  -45 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    4.8   11.9   15.2   16.2   20.1   27.9   31.1   29.5   25.9   18.1
+  sweep  -30 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    7.0   12.8   15.1   14.5   15.3   19.0   18.4   17.4   12.2    5.2
+  sweep  -20 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    7.1   10.8   10.4    6.6    5.9    8.0    8.0    7.3    0.8   -4.3
+  sweep  -12 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    3.4    5.4    2.6   -1.1   -3.0   -0.4   -0.3   -0.0   -7.4  -10.6
+  tone  110 Hz @ -50 dBFS: gain   12.5 dB THD   0.2% even/odd    2.9 dB dc +0.0000 rms 0.009  H2..H5: -59 -62 -67 -68
+  tone  110 Hz @ -35 dBFS: gain   13.3 dB THD   1.5% even/odd   -4.1 dB dc +0.0002 rms 0.058  H2..H5: -50 -38 -43 -59
+  tone  110 Hz @ -25 dBFS: gain   12.8 dB THD   2.5% even/odd   -4.7 dB dc -0.0000 rms 0.174  H2..H5: -39 -33 -45 -56
+  tone  110 Hz @ -15 dBFS: gain    7.8 dB THD  10.3% even/odd   -9.5 dB dc +0.0011 rms 0.310  H2..H5: -30 -21 -41 -33
+  tone  110 Hz @  -8 dBFS: gain    1.3 dB THD  18.5% even/odd   -4.9 dB dc +0.0007 rms 0.335  H2..H5: -21 -16 -33 -25
+  tone  440 Hz @ -50 dBFS: gain   16.3 dB THD   1.5% even/odd   -6.2 dB dc -0.0001 rms 0.015  H2..H5: -46 -40 -48 -41
+  tone  440 Hz @ -35 dBFS: gain   15.9 dB THD   4.9% even/odd   -9.0 dB dc -0.0007 rms 0.081  H2..H5: -45 -27 -37 -49
+  tone  440 Hz @ -25 dBFS: gain   10.8 dB THD  26.3% even/odd   -9.1 dB dc -0.0005 rms 0.148  H2..H5: -21 -13 -37 -20
+  tone  440 Hz @ -15 dBFS: gain    0.9 dB THD  53.9% even/odd   -8.0 dB dc -0.0007 rms 0.165  H2..H5: -18 -8 -18 -11
+  tone  440 Hz @  -8 dBFS: gain   -6.4 dB THD  63.2% even/odd   -1.7 dB dc -0.0005 rms 0.168  H2..H5: -14 -9 -12 -11
+
+== Up Mode SD1 Boost Rock Les Paul
+  sweep  -60 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    2.4   16.0   25.6   32.3   39.6   45.6   45.2   41.8   34.7   25.5
+  sweep  -45 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    1.0   15.0   25.3   29.8   30.8   33.0   33.5   31.0   25.0   21.2
+  sweep  -30 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    1.7   15.3   20.0   16.3   14.8   18.3   17.6   17.7   12.0    4.1
+  sweep  -20 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    2.7   11.9    9.9    5.9    4.9    7.9    7.4    7.1    2.1   -8.1
+  sweep  -12 dBFS  gain@[50,100,200,400,800,1.6k,3.2k,5k,8k,12k] =    1.0    4.9    2.3   -1.6   -2.7   -0.3   -0.7   -0.7   -5.5  -17.9
+  tone  110 Hz @ -50 dBFS: gain   16.6 dB THD   1.0% even/odd    1.4 dB dc -0.0001 rms 0.015  H2..H5: -42 -44 -59 -58
+  tone  110 Hz @ -35 dBFS: gain   16.9 dB THD   1.8% even/odd    0.7 dB dc +0.0001 rms 0.088  H2..H5: -40 -39 -43 -49
+  tone  110 Hz @ -25 dBFS: gain   15.1 dB THD   5.2% even/odd   -9.1 dB dc -0.0014 rms 0.226  H2..H5: -36 -26 -42 -39
+  tone  110 Hz @ -15 dBFS: gain    7.8 dB THD  16.7% even/odd   -3.4 dB dc +0.0013 rms 0.312  H2..H5: -21 -18 -31 -28
+  tone  110 Hz @  -8 dBFS: gain    0.5 dB THD  24.9% even/odd    3.2 dB dc +0.0015 rms 0.309  H2..H5: -15 -17 -21 -28
+  tone  440 Hz @ -50 dBFS: gain   31.9 dB THD   8.5% even/odd   -6.9 dB dc -0.0001 rms 0.091  H2..H5: -30 -22 -39 -44
+  tone  440 Hz @ -35 dBFS: gain   20.7 dB THD  47.5% even/odd  -12.1 dB dc +0.0001 rms 0.157  H2..H5: -22 -9 -22 -12
+  tone  440 Hz @ -25 dBFS: gain   10.0 dB THD  65.6% even/odd    1.8 dB dc -0.0003 rms 0.158  H2..H5: -12 -9 -10 -13
+  tone  440 Hz @ -15 dBFS: gain    0.0 dB THD  66.9% even/odd    1.6 dB dc -0.0013 rms 0.161  H2..H5: -12 -9 -10 -13
+  tone  440 Hz @  -8 dBFS: gain   -6.8 dB THD  64.7% even/odd   -2.5 dB dc -0.0012 rms 0.164  H2..H5: -15 -8 -13 -11
