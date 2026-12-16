@@ -1,0 +1,33 @@
+{
+ "name": "bogner_instant_gratification_clean",
+ "slug": "bogner_instant_gratification_clean_sm57",
+ "tau": -19.31879234313965,
+ "n_biquads": 18,
+ "n_stages": 5,
+ "n_fir": 256,
+ "jax_test": {
+  "esr_db": -17.691323959903833,
+  "corr": 0.9914936981716342,
+  "rms_delta_db": -0.1509544890636291,
+  "ltas_err_db": 0.9258265513995381,
+  "lsd_db": 5.151441788113268,
+  "band3_db": 0.8767798900188115
+ },
+ "noaa": {
+  "esr_db": -17.71053169724039,
+  "corr": 0.9915315566901496,
+  "rms_delta_db": -0.150610606443365,
+  "ltas_err_db": 0.9142471209489444,
+  "lsd_db": 5.09353159066135,
+  "band3_db": 0.8701325964733562
+ },
+ "ns_per_sample": "4477396 samples, 180.3 ns/sample on host (budget @48k: 20833 ns)",
+ "adaa": {
+  "esr_db": -17.2423921117147,
+  "corr": 0.9906678511370098,
+  "rms_delta_db": -0.23261746275488257,
+  "ltas_err_db": 2.1040912193588075,
+  "lsd_db": 5.220558549773494,
+  "band3_db": 1.0541358811520092
+ }
+}

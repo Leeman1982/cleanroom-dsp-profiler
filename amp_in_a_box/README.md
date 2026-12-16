@@ -117,6 +117,54 @@ g++ -O2 -std=c++14 -I ../mcu ../mcu/selftest.cpp -o /tmp/selftest && /tmp/selfte
 A full fit takes roughly 20-25 minutes on one CPU core. You can also fit directly against a *recorded* amp:
 render your DI through the hardware and feed the pair to `fit.py` (swap the npz arrays `xtr/ytr/xte/yte`).
 
+## Batch 2 — Mesa Boogie Mark IIC (4) and Bogner Uberschall Rev Blue (15, SM57 / Marshall 412)
+
+Same method, one structural change: the cab section is now **3 biquads + a free 256-tap FIR** (`five_mix2_fir`), the
+engine runs it as `Engine<256>`. Presets: `mcu/presets/<name>.h` (+ `_knobs.md`), all included by `mcu/presets/batch2.h`;
+fitted parameters in `fits/batch2/`, per-preset metrics in `results/batch2/`. Numbers are the **C++ engine** on the
+held-out test signal vs the 8-channel NAM submodel (pure delay of the model removed before scoring):
+
+| preset | biquads | NL | FIR | JAX test ESR | C++ ESR (no AA) | corr | C++ ESR (ADAA1) | corr | 1/3-oct err (ADAA) |
+|---|---|---|---|---|---|---|---|---|---|
+| bogner_cookie_clean | 18 | 5 | 256 | -18.5 dB | -18.5 dB | 0.9929 | -18.2 dB | 0.9924 | 0.94 dB |
+| bogner_noon_clean | 18 | 5 | 256 | -17.7 dB | -17.7 dB | 0.9915 | -16.8 dB | 0.9897 | 1.16 dB |
+| bogner_instant_gratification_clean | 18 | 5 | 256 | -17.7 dB | -17.7 dB | 0.9915 | -17.2 dB | 0.9907 | 1.05 dB |
+| bogner_basher_lead | 18 | 5 | 256 | -16.5 dB | -16.5 dB | 0.9887 | -16.2 dB | 0.9881 | 1.08 dB |
+| bogner_noon_lead | 18 | 5 | 256 | -16.4 dB | -16.4 dB | 0.9886 | -16.3 dB | 0.9882 | 1.19 dB |
+| bogner_blue_lights_lead | 18 | 5 | 256 | -16.2 dB | -16.2 dB | 0.9879 | -15.9 dB | 0.9873 | 1.17 dB |
+| bogner_glazed_lead | 18 | 5 | 256 | -15.9 dB | -15.9 dB | 0.9871 | -15.6 dB | 0.9863 | 1.28 dB |
+| bogner_anthem_lead | 18 | 5 | 256 | -15.9 dB | -15.9 dB | 0.9870 | -15.6 dB | 0.9861 | 1.37 dB |
+| bogner_holly_rocks_lead | 18 | 5 | 256 | -15.5 dB | -15.6 dB | 0.9860 | -15.2 dB | 0.9848 | 1.33 dB |
+| bogner_rosemary_lead | 18 | 5 | 256 | -15.3 dB | -15.3 dB | 0.9851 | -15.0 dB | 0.9843 | 1.20 dB |
+| bogner_clover_lead | 18 | 5 | 256 | -15.2 dB | -15.2 dB | 0.9849 | -14.9 dB | 0.9839 | 1.53 dB |
+| bogner_darkness_lead | 18 | 5 | 256 | -15.2 dB | -15.2 dB | 0.9848 | -14.9 dB | 0.9840 | 1.27 dB |
+| bogner_instant_gratification_lead | 18 | 5 | 256 | -14.9 dB | -15.0 dB | 0.9839 | -14.6 dB | 0.9826 | 1.39 dB |
+| bogner_cookie_lead | 18 | 5 | 256 | -14.8 dB | -14.8 dB | 0.9835 | -14.6 dB | 0.9825 | 1.51 dB |
+| mesa_phantom_clean | 18 | 5 | 256 | -14.6 dB | -14.6 dB | 0.9829 | -14.2 dB | 0.9822 | 1.32 dB |
+| mesa_black_album | 18 | 5 | 256 | -13.9 dB | -13.9 dB | 0.9793 | -13.8 dB | 0.9790 | 1.27 dB |
+| bogner_striptaser_lead | 18 | 5 | 256 | -13.8 dB | -13.8 dB | 0.9789 | -13.6 dB | 0.9779 | 1.31 dB |
+| mesa_justice | 18 | 5 | 256 | -11.1 dB | -11.1 dB | 0.9604 | -11.0 dB | 0.9601 | 1.63 dB |
+| mesa_master_of_puppets | 18 | 5 | 256 | -6.0 dB | -6.0 dB | 0.8651 | -6.0 dB | 0.8648 | 3.47 dB |
+
+Reading the table:
+- **ESR** is energy error (−15 dB ≈ 18 % of the error energy of silence; −18 dB ≈ 12 %). Mesa *Master Of Puppets* (−6.0 dB, corr 0.865) is
+  **not a good match** — treat it as experimental. *Justice* (−11 dB) is audibly approximate too.
+- ADAA costs 0.0–0.9 dB ESR in exchange for much lower aliasing (see the aliasing section above).
+- **Latency:** the engine has no pure delay. The fitted FIR/biquads sit ~20 samples (≈0.4 ms) behind the NAM capture for most
+  Bogner presets; that is group delay of the cab FIR, not an error, and it is removed before scoring.
+- Host cost is 155–270 ns/sample (scalar x86, unmeasured on MCU). Rough Cortex-M33 estimate [Guessing]: ~1000 cycles/sample
+  (18 biquads, 5 clippers, 256 FIR MACs) ≈ 30–35 % of an RP2350 at 150 MHz. RP2040 is not viable in float.
+
+What does **not** transfer (measured, not assumed):
+- Mic variants of the same amp setting (SM57 vs SM58 vs BLEND) are *not* related by a linear filter (1024-tap Wiener fit only
+  −6…−9 dB ESR). Only the SM57 / Mar412 captures were fitted; other mics would each need their own fit (warm-starting from the
+  SM57 fit is the cheap way). The Mes412 cab (Striptaser only) was not fitted.
+- Recipe lessons: (1) the 10-biquad cab cannot represent a mic/cab response — adding a 256-tap FIR moved Justice from −4 dB to −9.5 dB;
+  (2) results are strongly start-dependent: Bogner Cookie/Instant-Gratification *Clean* were stuck at −7/−5 dB until warm-started from the
+  good *Noon Clean* fit (→ −18.5/−17.7 dB), Black Album gained 2.4 dB warm-started from Justice, while Master Of Puppets never
+  escaped its bad basin from any seed or donor tried (4 attempts). Pre-emphasis, STFT-first schedules and data-driven init did not help.
+- The batch tooling is `py/batch.py` (resumable), `py/score_batch.py` (export + C++ scoring), `py/align.py` (delay estimate).
+
 ## Known limitations
 
 * Static gain structure only; no sag/bias dynamics survived the ablation, so any such behaviour in the real

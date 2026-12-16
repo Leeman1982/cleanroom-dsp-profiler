@@ -7,10 +7,11 @@ from nam_ref import load_nam, render
 from synth_di import build_dataset
 
 def job(args):
-    path, outdir, xtr, xte = args
+    path, outdir, xtr, xte = args[:4]
+    tag_override = args[4] if len(args) > 4 else None
     meta, subs = load_nam(path)
     sub = subs[-1]
-    tag = meta["name"].replace("Friedman Dirty Shirley ", "").replace(" Les Paul", "").replace(" ", "_")
+    tag = tag_override or meta["name"].replace("Friedman Dirty Shirley ", "").replace(" Les Paul", "").replace(" ", "_")
     t = time.time()
     ytr = render(xtr.astype(np.float64), sub).astype(np.float32)
     yte = render(xte.astype(np.float64), sub).astype(np.float32)

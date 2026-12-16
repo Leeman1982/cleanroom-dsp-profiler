@@ -70,6 +70,15 @@ def full_fir_struct(taps=256):
     return st
 
 
+def five_mix2_fir_struct(taps=256):
+    """five_mix2_nosag with a short cab biquad bank + a free FIR (captures mic/cab detail biquads cannot)."""
+    st = five_mix2_nosag_struct()
+    st.eq = dict(st.eq); st.eq["cab"] = ("hp", "peak", "lp")
+    st.chain = tuple(st.chain) + ("fir",)
+    st.fir_taps = taps
+    return st
+
+
 def five_struct():
     st = Struct()
     st.eq = dict(pre=("hp", "peak", "peak"), inter1=("hp", "lp", "peak"), inter2=("hp", "lp", "peak"),
@@ -210,25 +219,119 @@ def _init_block(kinds, rng, spec=None):
     return dict(lf=np.array(lf, np.float32), lq=np.array(lq, np.float32), g=np.array(g, np.float32))
 
 
-def init_params(struct: Struct, seed: int = 0, gain_hint=(5.0, 3.0, 2.0, 1.0)):
+def window_gain(x, y):
+    """Median RMS-out/RMS-in over the low-but-above-noise windows (compression included)."""
+    x = np.asarray(x, np.float64); y = np.asarray(y, np.float64)
+    W = 2400
+    nw = len(x) // W
+    xr = np.sqrt(np.mean(x[:nw * W].reshape(nw, W) ** 2, axis=1))
+    yr = np.sqrt(np.mean(y[:nw * W].reshape(nw, W) ** 2, axis=1))
+    m = xr > 3e-4
+    order = np.argsort(xr[m]); xs, ys = xr[m][order], yr[m][order]
+    lo = slice(int(0.10 * len(xs)), int(0.35 * len(xs)))
+    return float(np.median(ys[lo] / xs[lo]))
+
+
+def gain_hints(G, n_stage):
+    """High-gain captures: front-loaded drive (what worked for all Friedman fits). Clean captures: ~unity, near-linear."""
+    if G > 3.0:
+        return (5.0, 3.0, 2.0, 1.0, 1.0, 1.0)[:n_stage], 0.0
+    g = float(np.clip(G, 0.2, 3.0)) ** (1.0 / n_stage)
+    return (g,) * n_stage, 0.25   # clean: unit-ish gains; rails jittered per start
+
+
+def init_params(struct: Struct, seed: int = 0, gain_hint=None, spread: float = 0.0, tau0=None):
+    """gain_hint: scalar per-stage gain (or sequence). spread: log-normal std applied per stage gain / rail."""
     rng = np.random.default_rng(seed)
-    p = {"eq": {n: _init_block(k, rng) for n, k in struct.eq.items()}}
+    n = struct.n_stage
+    if gain_hint is None:
+        gain_hint = (5.0, 3.0, 2.0, 1.0, 1.0, 1.0)[:n]
+    elif np.isscalar(gain_hint):
+        gain_hint = (float(gain_hint),) * n
+    p = {"eq": {nm: _init_block(k, rng) for nm, k in struct.eq.items()}}
     st = []
-    for i in range(struct.n_stage):
-        st.append(dict(lg=np.float32(math.log(gain_hint[min(i, len(gain_hint) - 1)] * (1 + 0.1 * rng.normal()))),
+    for i in range(n):
+        gi = gain_hint[min(i, len(gain_hint) - 1)] * (1 + 0.1 * rng.normal())
+        st.append(dict(lg=np.float32(math.log(gi) + spread * rng.normal()),
                        b=np.float32(0.05 * rng.normal()),
-                       lcp=np.float32(0.0), lcn=np.float32(0.0),
-                       lcp2=np.float32(-1.0), lcn2=np.float32(-1.0), lw=np.float32(0.0),  # 2nd knee + mix weight
-                       lk=np.float32(math.log(0.5)),      # sag strength
-                       ltau=np.float32(math.log(0.04))))  # sag time constant (s)
+                       lcp=np.float32(spread * 1.2 * rng.normal()), lcn=np.float32(spread * 1.2 * rng.normal()),
+                       lcp2=np.float32(-1.0 + spread * rng.normal()), lcn2=np.float32(-1.0 + spread * rng.normal()), lw=np.float32(0.0),
+                       lk=np.float32(math.log(0.5)), ltau=np.float32(math.log(0.04))))
     p["st"] = st
     p["lout"] = np.float32(0.0)
+    if tau0 is not None:
+        p["tau"] = np.float32(tau0)
     if struct.fir_taps:
         h = np.zeros(struct.fir_taps, np.float32)
         h[0] = 1.0 / FIR_SCALE
         h += 0.02 * rng.normal(size=h.shape).astype(np.float32) / FIR_SCALE * 0.1
         p["fir"] = h
     return jax.tree_util.tree_map(lambda a: jnp.asarray(a), p)
+
+
+def measure_target_logmag(x, y, n_pts=256, n=8192):
+    """Smoothed long-term |Y|/|X| spectrum ratio on log-spaced freqs (Hz, log-magnitude), zero-mean."""
+    x = np.asarray(x, np.float64); y = np.asarray(y, np.float64)
+    w = np.hanning(n); hop = n // 2
+    nfr = min((len(x) - n) // hop, 400)
+    Sxx = np.zeros(n // 2 + 1); Syy = np.zeros(n // 2 + 1)
+    for i in range(nfr):
+        Sxx += np.abs(np.fft.rfft(x[i * hop:i * hop + n] * w)) ** 2
+        Syy += np.abs(np.fft.rfft(y[i * hop:i * hop + n] * w)) ** 2
+    f = np.fft.rfftfreq(n, 1 / SR)
+    fk = np.geomspace(30.0, 18000.0, n_pts)
+    out = np.empty(n_pts)
+    for i, fc in enumerate(fk):
+        m = (f >= fc * 2 ** (-1 / 12)) & (f <= fc * 2 ** (1 / 12))
+        out[i] = 0.5 * np.log((Syy[m].sum() + 1e-20) / (Sxx[m].sum() + 1e-20))
+    return fk, out - out.mean()
+
+
+def init_block_from_target(struct, params, block, fk, logm, steps=1500, lr=0.05):
+    """Gradient-fit one EQ biquad bank (default: the last one) to a target log-magnitude curve."""
+    import optax
+    kinds = struct.eq[block]
+    w = jnp.asarray(2 * np.pi * fk / SR)
+    tgt = jnp.asarray(logm)
+    bp0 = params["eq"][block]
+
+    def loss(bp):
+        H = freq_resp(block_coeffs(kinds, bp), w)
+        lm = jnp.log(jnp.abs(H) + 1e-9)
+        lm = lm - jnp.mean(lm)
+        # weight low/high freq less (cab roll-off region is noisy)
+        return jnp.mean((lm - tgt) ** 2)
+
+    opt = optax.adam(lr)
+    st = opt.init(bp0)
+    bp = bp0
+    g = jax.jit(jax.value_and_grad(loss))
+    for _ in range(steps):
+        l, gr = g(bp)
+        up, st = opt.update(gr, st, bp)
+        bp = optax.apply_updates(bp, up)
+    params = dict(params); eq = dict(params["eq"]); eq[block] = bp; params["eq"] = eq
+    return params, float(jnp.sqrt(loss(bp)))
+
+
+def neutralize(struct, p, keep="cab", rail=4.0, rng=None, jitter=0.0):
+    """Clean-capture init: every EQ block except `keep` becomes ~flat, every clipper ~linear (large rails),
+    so the initial model is a pure LTI chain whose only colouring is the data-fitted `keep` block."""
+    p = jax.tree_util.tree_map(lambda a: np.array(a), p)
+    for nm, kinds in struct.eq.items():
+        if nm == keep:
+            continue
+        for i, k in enumerate(kinds):
+            if k == "hp":
+                p["eq"][nm]["lf"][i] = math.log(25.0)
+            elif k == "lp":
+                p["eq"][nm]["lf"][i] = math.log(18000.0)
+            p["eq"][nm]["g"][i] = 0.0
+    for sp in p["st"]:
+        j = jitter * (rng.normal() if rng is not None else 0.0)
+        sp["lcp"] = np.float32(math.log(rail) + j); sp["lcn"] = np.float32(math.log(rail) + j)
+        sp["b"] = np.float32(0.0)
+    return jax.tree_util.tree_map(jnp.asarray, p)
 
 
 def count_params(p):
@@ -274,6 +377,9 @@ def make_forward(struct: Struct, nfft: int):
             else:
                 y = y1
             i_nl += 1
+        if "tau" in params:  # pure delay (samples), differentiable via phase ramp; NOT exported to the MCU engine
+            n = y.shape[-1]
+            y = jnp.fft.irfft(jnp.fft.rfft(y, nfft) * jnp.exp(-1j * w * params["tau"]), nfft)[..., :n]
         return y * jnp.exp(params["lout"])
 
     return forward

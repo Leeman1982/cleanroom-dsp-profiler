@@ -90,7 +90,22 @@ def _causal_conv(h: np.ndarray, w: np.ndarray, d: int) -> np.ndarray:
     return out
 
 
-def render(x: np.ndarray, s: WaveNetSub, *, return_internals: bool = False):
+def render(x: np.ndarray, s: WaveNetSub, *, return_internals: bool = False, chunk: int = 1 << 17):
+    """Render x through the net. Long inputs run in overlapping chunks (receptive-field context is
+    discarded) - identical output, memory bounded by `chunk`."""
+    x = np.asarray(x, dtype=np.float64)
+    if len(x) > 2 * chunk and not return_internals:
+        rf = receptive_field(s)
+        out = np.empty(len(x))
+        for p in range(0, len(x), chunk):
+            c0 = max(0, p - rf)
+            y = _render(x[c0:p + chunk], s)
+            out[p:p + chunk] = y[p - c0:]
+        return out
+    return _render(x, s, return_internals=return_internals)
+
+
+def _render(x: np.ndarray, s: WaveNetSub, *, return_internals: bool = False):
     assert len(s.weights) == expected_weights(s), (len(s.weights), expected_weights(s))
     w = s.weights
     C = s.channels

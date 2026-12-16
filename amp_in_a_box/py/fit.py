@@ -20,8 +20,10 @@ import jax.numpy as jnp
 import numpy as np
 import optax
 
-from amp_model import (Struct, lite_struct, tiny_struct, full_fir_struct, five_struct, nosag_struct, mix2_struct, five_mix2_struct, five_nosag_struct, five_mix2_nosag_struct, init_params, make_forward, esr_loss, mrstft_loss,
-                       np_metrics, count_params)
+from align import estimate_delay, advance
+from amp_model import (Struct, lite_struct, tiny_struct, full_fir_struct, five_struct, nosag_struct, mix2_struct, five_mix2_struct, five_nosag_struct, five_mix2_nosag_struct, five_mix2_fir_struct, init_params, make_forward, esr_loss, mrstft_loss,
+                       np_metrics, count_params, window_gain, gain_hints,
+                       measure_target_logmag, init_block_from_target, neutralize)
 
 SR = 48000
 WARM = 8192
@@ -32,7 +34,7 @@ NFFT = 1 << 16
 def get_struct(name):
     return dict(full=Struct, lite=lite_struct, tiny=tiny_struct, full_fir=full_fir_struct, five=five_struct, nosag=nosag_struct, mix2=mix2_struct,
                 five_mix2=five_mix2_struct, five_nosag=five_nosag_struct,
-                five_mix2_nosag=five_mix2_nosag_struct)[name]()
+                five_mix2_nosag=five_mix2_nosag_struct, five_mix2_fir=five_mix2_fir_struct)[name]()
 
 
 def run_long(forward_jit, params, x, chunk=1 << 18, warm=1 << 14):
@@ -51,6 +53,23 @@ def run_long(forward_jit, params, x, chunk=1 << 18, warm=1 << 14):
         out[pos:min(n, pos + chunk)] = y[pos - s0:]
         pos += chunk
     return out
+
+
+def scan_tau(fwd_jit, p, x, y, lo=-20.0, hi=60.0):
+    """Pick the pure delay that best aligns the *initialised* model (whose biquads carry their own phase) with y."""
+    xb = jnp.asarray(np.asarray(x, np.float32))[None, :]
+    yt = np.asarray(y, np.float64)[8192:-8192]
+    def score(t):
+        q = dict(p); q["tau"] = jnp.float32(t)
+        yh = np.asarray(fwd_jit(q, xb)[0], np.float64)[8192:-8192]
+        return float(np.dot(yh, yt) / (np.linalg.norm(yh) * np.linalg.norm(yt) + 1e-12))
+    ts = np.arange(lo, hi + 1e-9, 1.0)
+    sc = [score(t) for t in ts]
+    t0 = ts[int(np.argmax(sc))]
+    ts2 = np.arange(t0 - 1.0, t0 + 1.0001, 0.1)
+    sc2 = [score(t) for t in ts2]
+    q = dict(p); q["tau"] = jnp.float32(ts2[int(np.argmax(sc2))])
+    return q
 
 
 def calibrate_out_gain(forward, params, x, y, rng, n=6):
@@ -81,10 +100,15 @@ def make_batch_sampler(x, y, rng, B):
 
 
 def fit(data_path, out_dir, steps=6000, struct_name="full", starts=3, start_steps=500, B=8, lr=0.03, seed=0,
-        verbose=True, final_eval=False, init_params_from=None, preemph=0.85):
+        verbose=True, final_eval=False, init_params_from=None, preemph=0.85, auto_init=True, align=True, stft_first=0.0):
     os.makedirs(out_dir, exist_ok=True)
     d = np.load(data_path)
     xtr, ytr = d["xtr"], d["ytr"]
+    yte_all = d["yte"]
+    tau0 = None
+    if align:
+        tau0, sc = estimate_delay(xtr[-60 * SR:], ytr[-60 * SR:])
+        print(f"initial pure-delay estimate: {tau0:.2f} samples (score {sc:.2f}) - trainable", flush=True)
     nval = 30 * SR
     x_fit, y_fit = xtr[:-nval], ytr[:-nval]
     x_val, y_val = xtr[-nval:], ytr[-nval:]
@@ -125,17 +149,41 @@ def fit(data_path, out_dir, steps=6000, struct_name="full", starts=3, start_step
         yh = run_long(fwd_jit, p, x_val)
         return np_metrics(yh, y_val)
 
-    sched_main = lambda f: (1.0 if f < 0.15 else 0.35, 0.3 if f < 0.15 else (1.0 + 2.0 * f))
+    sf = stft_first
+    sched_main = lambda f: (1.0 if f < max(0.15, sf) else 0.35, (0.0 if f < sf else 0.3) if f < max(0.15, sf) else (1.0 + 2.0 * f))
 
+    G_win = window_gain(x_fit, y_fit)
+    fk, logm = measure_target_logmag(x_fit, y_fit)
+    print(f"window gain {20*np.log10(G_win):.1f} dB", flush=True)
     # -------- multi-start --------
     best, best_score = None, 1e9
     if init_params_from is not None:
         loaded = json.load(open(init_params_from))
-        best = jax.tree_util.tree_map(jnp.asarray, loaded["params"]) if "params" in loaded else None
+        def _conv(o):
+            if isinstance(o, dict): return {k: _conv(v) for k, v in o.items()}
+            if isinstance(o, list) and o and isinstance(o[0], dict): return [_conv(v) for v in o]
+            return jnp.asarray(np.asarray(o, np.float32))
+        best = _conv(loaded["params"])
         best_score = -1
     else:
         for s in range(starts):
-            p = init_params(struct, seed=seed * 100 + s)
+            hint, spread = (None, 0.0)
+            if auto_init:
+                hint, spread = gain_hints(G_win, struct.n_stage)
+                if s > 0:
+                    spread = max(spread, 0.3)
+            p = init_params(struct, seed=seed * 100 + s, gain_hint=hint, spread=spread, tau0=tau0)
+            if auto_init and G_win <= 3.0:
+                p = neutralize(struct, p, rng=rng, jitter=0.0 if s == 0 else 0.4)
+            if auto_init:
+                blk = "cab" if "cab" in struct.eq else list(struct.eq)[-1]
+                p, rms = init_block_from_target(struct, p, blk, fk, logm)
+                if verbose and s == 0:
+                    print(f"EQ init from measured response: residual {rms:.2f} nepers rms in '{blk}'", flush=True)
+            if "tau" in p:
+                p = scan_tau(fwd_jit, p, x_fit[-(1 << 18):], y_fit[-(1 << 18):])
+                if verbose and s == 0:
+                    print(f"tau after scan on initialised model: {float(p['tau']):.2f}", flush=True)
             p = calibrate_out_gain(forward, p, x_fit, y_fit, rng)
             p = train(p, start_steps, f"start{s}", sched_main)
             m = val_esr(p)
@@ -147,10 +195,10 @@ def fit(data_path, out_dir, steps=6000, struct_name="full", starts=3, start_step
     p = train(p, steps, "main", sched_main)
     mv = val_esr(p)
     print("VAL:", {k: round(v, 3) for k, v in mv.items()}, flush=True)
-    res = dict(val=mv, n_params=count_params(p), n_biquads=struct.n_biquads(), struct=struct_name)
+    res = dict(val=mv, n_params=count_params(p), n_biquads=struct.n_biquads(), struct=struct_name, delay_samples=float(p["tau"]) if "tau" in p else 0.0)
     if final_eval:
         yte = run_long(fwd_jit, p, d["xte"])
-        res["test"] = np_metrics(yte, d["yte"])
+        res["test"] = np_metrics(yte, yte_all)
         print("TEST:", {k: round(v, 3) for k, v in res["test"].items()}, flush=True)
         np.save(os.path.join(out_dir, "test_pred.npy"), yte)
     with open(os.path.join(out_dir, "params.json"), "w") as f:
@@ -171,6 +219,9 @@ if __name__ == "__main__":
     ap.add_argument("--final-eval", action="store_true")
     ap.add_argument("--init", default=None)
     ap.add_argument("--preemph", type=float, default=0.85)
+    ap.add_argument("--no-auto-init", action="store_true")
+    ap.add_argument("--no-align", action="store_true")
+    ap.add_argument("--stft-first", type=float, default=0.0)
     a = ap.parse_args()
     fit(a.data, a.out, a.steps, a.struct, a.starts, a.start_steps, lr=a.lr, seed=a.seed, final_eval=a.final_eval,
-        init_params_from=a.init, preemph=a.preemph)
+        init_params_from=a.init, preemph=a.preemph, auto_init=not a.no_auto_init, align=not a.no_align, stft_first=a.stft_first)

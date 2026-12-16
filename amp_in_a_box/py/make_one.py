@@ -15,7 +15,7 @@ from synth_di import build_dataset
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("nam"); ap.add_argument("outdir")
+    ap.add_argument("nam"); ap.add_argument("outdir"); ap.add_argument("--tag", default=None, help="output file stem (default derived from capture metadata)")
     ap.add_argument("--di-wav", default=None, help="48 kHz mono dry guitar DI (float/PCM wav); peak is kept as recorded")
     a = ap.parse_args()
     xtr = build_dataset(1, 3.0, True)
@@ -28,4 +28,4 @@ if __name__ == "__main__":
         xtr = np.concatenate([xtr, di[:cut].astype(np.float32)])
         xte = np.concatenate([xte, di[cut:].astype(np.float32)])
     os.makedirs(a.outdir, exist_ok=True)
-    print(job((a.nam, a.outdir, xtr, xte)), flush=True)
+    print(job((a.nam, a.outdir, xtr, xte, a.tag)), flush=True)

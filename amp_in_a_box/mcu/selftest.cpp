@@ -5,6 +5,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <initializer_list>
+#include <vector>
 #include "ampbox.hpp"
 #include "presets/mid_clean.h"
 #include "presets/up_rock.h"
@@ -16,6 +17,7 @@
 #include "presets/up_more_gain_lite.h"
 #include "presets/up_sd1_lite.h"
 #include "presets/up_centaur_lite.h"
+#include "presets/batch2.h"
 
 using namespace ampbox_presets;
 static const struct { const char* n; const ampbox::Preset* p; } kAll[] = {
@@ -23,13 +25,17 @@ static const struct { const char* n; const ampbox::Preset* p; } kAll[] = {
   {"up_centaur", &up_centaur}, {"mid_clean_lite", &mid_clean_lite}, {"up_rock_lite", &up_rock_lite},
   {"up_more_gain_lite", &up_more_gain_lite}, {"up_sd1_lite", &up_sd1_lite}, {"up_centaur_lite", &up_centaur_lite}};
 
-static ampbox::Engine<0> eng;
+static ampbox::Engine<256> eng;
 static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("  FAIL: " __VA_ARGS__); printf("\n"); ++fails; } } while (0)
 
 int main() {
   const float fs = 48000.f;
-  for (auto& e : kAll) {
+  struct Item { const char* n; const ampbox::Preset* p; };
+  std::vector<Item> all;
+  for (auto& e : kAll) all.push_back({e.n, e.p});
+  for (auto& e : kBatch2) all.push_back({e.n, e.p});
+  for (auto& e : all) {
     for (int aa = 0; aa < 2; ++aa) {
       eng.setPreset(e.p);
       eng.setAntiAlias(aa ? ampbox::AA::ADAA1 : ampbox::AA::None);
@@ -51,8 +57,8 @@ int main() {
     }
   }
   // preset switching mid-stream stays finite
-  for (int i = 0; i < 20000; ++i) {
-    if (i % 1000 == 0) eng.setPreset(kAll[(i / 1000) % 10].p);
+  for (int i = 0; i < 40000; ++i) {
+    if (i % 1000 == 0) eng.setPreset(all[(i / 1000) % all.size()].p);
     const float y = eng.tick(0.3f * sinf(0.05f * i));
     CHECK(isfinite(y), "switch non-finite");
   }
