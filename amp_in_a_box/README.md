@@ -147,7 +147,7 @@ held-out test signal vs the 8-channel NAM submodel (pure delay of the model remo
 | mesa_master_of_puppets | 18 | 5 | 256 | -6.0 dB | -6.0 dB | 0.8651 | -6.0 dB | 0.8648 | 3.47 dB |
 
 Reading the table:
-- **ESR** is energy error (−15 dB ≈ 18 % of the error energy of silence; −18 dB ≈ 12 %). Mesa *Master Of Puppets* (−6.0 dB, corr 0.865) is
+- **ESR** is error energy relative to the target's energy (−10 dB = 10 %, −15 dB = 3.2 %, −18 dB = 1.6 %, −6 dB = 25 %). Mesa *Master Of Puppets* (−6.0 dB, corr 0.865) is
   **not a good match** — treat it as experimental. *Justice* (−11 dB) is audibly approximate too.
 - ADAA costs 0.0–0.9 dB ESR in exchange for much lower aliasing (see the aliasing section above).
 - **Latency:** the engine has no pure delay. The fitted FIR/biquads sit ~20 samples (≈0.4 ms) behind the NAM capture for most
@@ -162,7 +162,7 @@ What does **not** transfer (measured, not assumed):
 - Recipe lessons: (1) the 10-biquad cab cannot represent a mic/cab response — adding a 256-tap FIR moved Justice from −4 dB to −9.5 dB;
   (2) results are strongly start-dependent: Bogner Cookie/Instant-Gratification *Clean* were stuck at −7/−5 dB until warm-started from the
   good *Noon Clean* fit (→ −18.5/−17.7 dB), Black Album gained 2.4 dB warm-started from Justice, while Master Of Puppets never
-  escaped its bad basin from any seed or donor tried (4 attempts). Pre-emphasis, STFT-first schedules and data-driven init did not help.
+  escaped its bad basin from any seed or donor tried (5 attempts). Pre-emphasis, STFT-first schedules and data-driven init did not help.
 - The batch tooling is `py/batch.py` (resumable), `py/score_batch.py` (export + C++ scoring), `py/align.py` (delay estimate).
 
 ## Known limitations
