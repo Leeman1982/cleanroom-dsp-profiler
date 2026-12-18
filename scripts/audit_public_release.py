@@ -34,6 +34,7 @@ SKIP_DIRS = {
     "node_modules",
     "build",
     "dist",
+    ".pio",
     "captures",
 }
 

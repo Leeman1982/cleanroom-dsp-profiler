@@ -65,6 +65,9 @@ py/synth_di.py, make_data.py, make_one.py   data generation (optional --di-wav f
 py/amp_model.py, fit.py   differentiable JAX model + multi-start fitter
 py/export_cpp.py, verify_cpp.py, summarize.py, alias_test.py, report.py
 fits/*.json           fitted parameters (re-exportable); results/ plots and tables
+mcu/fx.hpp, pedal_chain.hpp, pedal_patch.hpp, presets/pedal_voices.h   effects + full pedal chain (24 voices)
+py/make_pedal_voices.py   generates presets/pedal_voices.h (voice list + input calibration)
+pedal/                RP2350 preamp-pedal firmware, host tests and M33 cycle bench -> pedal/README.md
 ```
 
 ## Using the engine

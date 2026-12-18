@@ -9,6 +9,9 @@ venv/
 dist/
 build/
 
+# PlatformIO build output + downloaded libraries (pedal firmware)
+.pio/
+
 # Rust
 target/
 Cargo.lock
